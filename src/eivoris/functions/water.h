@@ -7,76 +7,36 @@
 #include "clouds.h"
 #include "noise.h"
 
-// EIVORIS WATER ENGINE 0.2.2
+// EIVORIS WATER ENGINE 0.2.5
 // Independent world-space wave model. NEWB is used only for engine integration.
 // The surface field is continuous across adjacent water blocks.
 
-float eivorisHash21(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-
-float eivorisNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = eivorisHash21(i);
-  float b = eivorisHash21(i + vec2(1.0, 0.0));
-  float c = eivorisHash21(i + vec2(0.0, 1.0));
-  float d = eivorisHash21(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-// Directional wave profile. Unequal wavelengths, speeds and phase offsets
-// prevent the surface from collapsing into synchronized parallel bands.
-float eivorisWave(vec2 p, vec2 direction, float wavelength, float speed,
-                  float amplitude, float phase, highp float t) {
-  float k = 6.2831853 / wavelength;
-  float theta = k * dot(p, direction) - speed * t + phase;
-  // Sharpen the forward face slightly while keeping a rounded trough.
-  float s = sin(theta);
-  return amplitude * (s + 0.18 * sin(2.0 * theta + 0.7));
-}
-
+// EIVORIS 0.2.5 — asymmetric, low-cost world-space displacement.
 float eivorisWaterHeight(vec2 p, highp float t) {
-  // Keep the displacement field continuous in world XZ. The previous hard
-  // clamp flattened crests into plateaus, which read as square/blocky steps.
-  float n0 = eivorisNoise(p * 0.072 + vec2(0.010 * t, -0.007 * t));
-  float n1 = eivorisNoise(p * 0.135 + vec2(-0.013 * t, 0.011 * t) + 19.7);
-
-  // Low-frequency domain warp only: enough irregularity to break parallel
-  // wave trains without introducing high-frequency vertex aliasing.
-  vec2 warp;
-  warp.x = eivorisNoise(p * 0.041 + vec2(0.008 * t, 0.011 * t));
-  warp.y = eivorisNoise(p * 0.047 + vec2(-0.010 * t, 0.006 * t) + 31.4);
-  vec2 q = p + (warp - 0.5) * 1.55;
-
-  float waves = 0.0;
-  waves += eivorisWave(q, normalize(vec2(0.91, 0.41)), 8.4, 0.52, 0.078, 0.2, t);
-  waves += eivorisWave(q, normalize(vec2(-0.36, 0.93)), 5.9, 0.73, 0.052, 2.1, t);
-  waves += eivorisWave(q, normalize(vec2(0.57, -0.82)), 4.15, 0.96, 0.034, 4.3, t);
-  waves += eivorisWave(q, normalize(vec2(-0.96, -0.27)), 3.35, 1.18, 0.020, 1.4, t);
-
-  // Uneven long swells plus restrained short-scale roughness.
-  float swell = (n0 - 0.5) * 0.060;
-  float rough = (n1 - 0.5) * 0.032;
-  float raw = waves + swell + rough;
-
-  // Soft saturation preserves rounded crests/troughs; unlike clamp(), it
-  // never creates a flat height plateau that can look like a square wave.
-  float bounded = raw * inversesqrt(1.0 + raw * raw * 10.0);
-  return bounded * (bounded < 0.0 ? 1.12 : 0.98);
+  float a = sin(dot(p, normalize(vec2(0.91, 0.41))*0.92) - 1.05*t + 0.4);
+  float b = sin(dot(p, normalize(vec2(-0.36, 0.93))*1.18) - 1.42*t + 2.2);
+  float c = sin(dot(p, normalize(vec2(0.57, -0.82))*1.48) - 1.85*t + 4.1);
+  float d = sin(dot(p, normalize(vec2(-0.96, -0.27))*1.82) - 2.15*t + 1.3);
+  float field = 0.40*a + 0.29*b + 0.19*c + 0.12*d;
+  float trough = -0.50 * pow(max(-field, 0.0), 1.12);
+  float crest  =  0.075 * pow(max(field, 0.0), 1.08);
+  return trough + crest;
 }
 
-// Central differences evaluate the actual deformed height field, including warp.
+// Analytic derivative avoids four additional height evaluations per vertex.
 vec2 eivorisWaterGradient(vec2 p, highp float t) {
-  const float e = 0.06;
-  float xp = eivorisWaterHeight(p + vec2(e, 0.0), t);
-  float xm = eivorisWaterHeight(p - vec2(e, 0.0), t);
-  float zp = eivorisWaterHeight(p + vec2(0.0, e), t);
-  float zm = eivorisWaterHeight(p - vec2(0.0, e), t);
-  return vec2((xp - xm) / (2.0 * e), (zp - zm) / (2.0 * e));
+  vec2 d0 = normalize(vec2(0.91, 0.41))*0.92;
+  vec2 d1 = normalize(vec2(-0.36, 0.93))*1.18;
+  vec2 d2 = normalize(vec2(0.57, -0.82))*1.48;
+  vec2 d3 = normalize(vec2(-0.96, -0.27))*1.82;
+  float p0=dot(p,d0)-1.05*t+0.4, p1=dot(p,d1)-1.42*t+2.2;
+  float p2=dot(p,d2)-1.85*t+4.1, p3=dot(p,d3)-2.15*t+1.3;
+  float field=0.40*sin(p0)+0.29*sin(p1)+0.19*sin(p2)+0.12*sin(p3);
+  vec2 grad=0.40*cos(p0)*d0+0.29*cos(p1)*d1+0.19*cos(p2)*d2+0.12*cos(p3)*d3;
+  float scale = field < 0.0
+    ? 0.50*1.12*pow(max(-field,0.0001),0.12)
+    : 0.075*1.08*pow(max(field,0.0001),0.08);
+  return grad*scale;
 }
 
 float calculateFresnel(float cosTheta, float f0) {
@@ -91,7 +51,7 @@ vec4 nlWater(
   float fractCposY, float camDist, highp float t
 ) {
   vec2 worldXZ = gPos.xz;
-  float distanceFade = 1.0 - smoothstep(38.0, 72.0, camDist);
+  float distanceFade = 1.0 - smoothstep(30.0, 58.0, camDist);
 
   // Actual vertex displacement: the water mesh moves vertically in world space.
   if (fractCposY > 0.0) {
