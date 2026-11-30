@@ -1,6 +1,6 @@
 #ifndef NL_CONFIG_H
 #define NL_CONFIG_H
-/* EIVORIS 0.3.0 — realistic world-lighting profile on NEWB X Legacy. */
+/* EIVORIS 0.3.1 — high-end dimension atmosphere and dynamic water on NEWB X Legacy. */
 #define NL_TONEMAP_TYPE 4
 #define NL_GAMMA 1.13
 #define NL_SUNLIGHT_INTENSITY 3.15
