@@ -15,8 +15,11 @@ jobs:
         uses: actions/checkout@v4
       - name: Checkout NEWB X Legacy foundation
         run: |
-          git clone --depth 1 https://github.com/devendrn/newb-x-mcbe.git upstream
-          git -C upstream checkout 13e9c87749855cba8da7e381edaf586b9c8fd01f
+          mkdir upstream
+          git -C upstream init
+          git -C upstream remote add origin https://github.com/devendrn/newb-x-mcbe.git
+          git -C upstream fetch --depth 1 origin 13e9c87749855cba8da7e381edaf586b9c8fd01f
+          git -C upstream checkout --detach FETCH_HEAD
           git -C upstream rev-parse HEAD
       - name: Apply EIVORIS realistic world lighting
         run: |
