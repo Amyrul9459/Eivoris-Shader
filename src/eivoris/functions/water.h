@@ -18,8 +18,8 @@ float eivorisWaterHeight(vec2 p, highp float t) {
   float c = sin(dot(p, normalize(vec2(0.57, -0.82))*1.48) - 1.85*t + 4.1);
   float d = sin(dot(p, normalize(vec2(-0.96, -0.27))*1.82) - 2.15*t + 1.3);
   float field = 0.40*a + 0.29*b + 0.19*c + 0.12*d;
-  float trough = -0.50 * pow(max(-field, 0.0), 1.12);
-  float crest  =  0.075 * pow(max(field, 0.0), 1.08);
+  float trough = -0.50 * pow(max(-field, 0.0), 5.0);
+  float crest  =  0.075 * pow(max(field, 0.0), 0.35);
   return trough + crest;
 }
 
@@ -34,8 +34,8 @@ vec2 eivorisWaterGradient(vec2 p, highp float t) {
   float field=0.40*sin(p0)+0.29*sin(p1)+0.19*sin(p2)+0.12*sin(p3);
   vec2 grad=0.40*cos(p0)*d0+0.29*cos(p1)*d1+0.19*cos(p2)*d2+0.12*cos(p3)*d3;
   float scale = field < 0.0
-    ? 0.50*1.12*pow(max(-field,0.0001),0.12)
-    : 0.075*1.08*pow(max(field,0.0001),0.08);
+    ? 0.50*5.0*pow(max(-field,0.0001),4.0)
+    : 0.075*0.35*pow(max(field,0.0001),-0.65);
   return grad*scale;
 }
 
