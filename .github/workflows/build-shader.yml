@@ -16,13 +16,14 @@ jobs:
       - name: Checkout NEWB X Legacy foundation
         run: |
           git clone --depth 1 https://github.com/devendrn/newb-x-mcbe.git upstream
+          git -C upstream checkout 13e9c87749855cba8da7e381edaf586b9c8fd01f
           git -C upstream rev-parse HEAD
-      - name: Apply EIVORIS water and lighting
+      - name: Apply EIVORIS realistic world lighting
         run: |
           cp src/eivoris/config.h upstream/src/newb/config.h
           cp src/eivoris/pack_config.toml upstream/src/newb/pack_config.toml
           cp src/eivoris/functions/water.h upstream/src/newb/functions/water.h
-          python scripts/apply_bsl_lighting.py
+          python scripts/apply_realistic_world_lighting.py
       - name: Install build dependencies
         working-directory: upstream
         run: python -m pip install -r requirements.txt
@@ -31,7 +32,7 @@ jobs:
         run: ./build.sh setup
       - name: Compile Android shader pack
         working-directory: upstream
-        run: ./build.sh pack -p android -v 2
+        run: ./build.sh pack -p android
       - name: Validate MTBinLoader2 package
         id: package
         working-directory: upstream
@@ -47,10 +48,10 @@ jobs:
           if version_line is None:
               raise SystemExit("Could not read EIVORIS version from pack_config.toml")
           version_value = version_line.split("=", 1)[1].strip().strip("[]")
-          version_parts = [part.strip() for part in version_value.split(",") if part.strip()]
-          if not version_parts or not all(part.isdigit() for part in version_parts):
-              raise SystemExit("Invalid EIVORIS version in pack_config.toml")
-          version = ".".join(version_parts)
+          version_parts = [int(part.strip()) for part in version_value.split(",") if part.strip()]
+          if len(version_parts) != 3:
+              raise SystemExit("Expected a three-part semantic version")
+          version = ".".join(str(part) for part in version_parts)
 
           packs = list(Path("build").glob("*.mcpack"))
           if len(packs) != 1:
@@ -61,12 +62,23 @@ jobs:
               bins = [n for n in names if n.endswith(".material.bin")]
               if not bins:
                   raise SystemExit("No compiled .material.bin files found")
+              if not any("/RenderChunk/" in n for n in bins):
+                  raise SystemExit("RenderChunk material binary missing")
               if "manifest.json" not in names:
                   raise SystemExit("manifest.json missing")
               manifest = json.loads(archive.read("manifest.json"))
               if not manifest.get("header", {}).get("uuid"):
                   raise SystemExit("Pack manifest UUID missing")
-              print(f"Validated {len(bins)} compiled material binaries")
+              if manifest.get("header", {}).get("version") != version_parts:
+                  raise SystemExit(
+                      f"Manifest version {manifest.get('header', {}).get('version')} "
+                      f"does not match pack_config version {version_parts}"
+                  )
+              if manifest.get("subpacks") != []:
+                  raise SystemExit(f"Expected no subpacks, found {manifest.get('subpacks')}")
+              if any(n.startswith("subpacks/") for n in names):
+                  raise SystemExit("Subpack files unexpectedly present in package")
+              print(f"Validated {len(bins)} compiled material binaries; no subpacks")
               for item in bins:
                   print(" -", item)
 
