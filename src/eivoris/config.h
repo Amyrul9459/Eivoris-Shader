@@ -1,6 +1,6 @@
 #ifndef NL_CONFIG_H
 #define NL_CONFIG_H
-/* EIVORIS 0.2 — NEWB X Legacy baseline, water-first tuning. */
+/* EIVORIS 0.2.5 — NEWB X Legacy baseline, deep water and underwater pass. */
 #define NL_TONEMAP_TYPE 3
 #define NL_GAMMA 1.33
 #define NL_SUNLIGHT_INTENSITY 3.3
@@ -44,11 +44,11 @@
 #define NL_WATER_TINT vec3(0.50,0.78,0.88)
 #define NL_GROUND_RAIN_WETNESS 1.0
 #define NL_GROUND_RAIN_PUDDLES 0.7
-#define NL_UNDERWATER_BRIGHTNESS 0.8
-#define NL_CAUSTIC_INTENSITY 1.9
-#define NL_UNDERWATER_WAVE 0.1
+#define NL_UNDERWATER_BRIGHTNESS 1.0
+#define NL_CAUSTIC_INTENSITY 2.4
+#define NL_UNDERWATER_WAVE 0.16
 #define NL_UNDERWATER_STREAKS 1.0
-#define NL_UNDERWATER_TINT vec3(0.9,1.0,1.0)
+#define NL_UNDERWATER_TINT vec3(0.46,0.78,0.94)
 #define NL_CLOUD_TYPE 0
 #define NL_CLOUD0_THICKNESS 2.1
 #define NL_CLOUD0_RAIN_THICKNESS 4.0
