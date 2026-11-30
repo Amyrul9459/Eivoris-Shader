@@ -213,7 +213,7 @@ sky = sky.replace(
   } else if (env.nether) {
     sky = renderNetherSky(skycol, viewDir, t);
   } else {
-    sky = renderOverworldSky(skycol, env, viewDir, t, isSkyPlane);""",
+    sky = renderOverworldSky(skycol, env, viewDir, isSkyPlane);""",
     1,
 )
 # Add multi-layer nebula bands to End sky without extra textures/samplers.
