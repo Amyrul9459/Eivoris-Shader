@@ -1,9 +1,9 @@
 name = "EIVORIS Shader"
-version = [0, 3, 0]
+version = [0, 3, 1]
 min_supported_mc_version = [1, 26, 0]
 description = '''
 §r§l§5EIVORIS SHADER§r
-§7Realistic World Lighting • NEWB X Legacy foundation
+§7High-End Atmosphere & Dynamic Water • NEWB X Legacy foundation
 %v
 '''
 authors = ["EIVORIS Team"]
@@ -14,7 +14,7 @@ subpack = []
 
 [info]
 copyright = '''
-EIVORIS realistic world-lighting profile, water and underwater integration.
+EIVORIS 0.3.1 atmosphere, dynamic water and underwater integration.
 The upstream RenderDragon shader framework is Newb X Legacy by devendrn
 and contributors, licensed under MIT. See THIRD_PARTY_NOTICES.md.
 '''
