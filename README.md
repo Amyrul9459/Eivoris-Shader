@@ -1,40 +1,39 @@
 # EIVORIS Shader
 
-EIVORIS targets Minecraft Bedrock RenderDragon on Android through MTBinLoader2 and uses NEWB X Legacy as its material pipeline foundation.
+EIVORIS targets Minecraft Bedrock RenderDragon on Android through MTBinLoader2. NEWB X Legacy remains the material-pipeline foundation.
 
-## Version 0.3.0 — realistic world-lighting foundation
+## Version 0.3.1 — High-End Atmosphere & Dynamic Water
 
-This iteration moves the visual work to the world-lighting model before returning to geometric water displacement.
+This build changes the lighting and water model in several coordinated passes.
 
-- ACES tone mapping with a more restrained exposure and color response.
-- A day-to-night key-light transition: warm low-angle sunlight, neutral-warm midday light, and subdued cool moonlight.
-- Hemisphere-style sky illumination that blends zenith and horizon colors according to available sky light.
-- A controlled shadow floor and ambient-light falloff to retain depth without crushing enclosed areas.
-- Warm practical torch lighting, with less artificial minimum-brightness lift.
-- More natural sky and rain color values; vanilla cloud rendering remains the selected cloud mode.
-- The existing water stability branch is retained for this iteration; large geometric water displacement is not claimed as solved.
+### World and dimension atmosphere
+- **Overworld:** lower highlight pressure, more restrained saturation, softened shadow contrast and a fuller sky-hemisphere contribution intended to reduce eye fatigue.
+- **Nether:** warmer base illumination, a stronger ambient floor, lava-colored lower bounce, red mid-height haze and cooler upper atmospheric fill. Nether entities receive the same ambient lift.
+- **The End:** layered violet, magenta and teal sky bands, height-dependent ambient fill and less uniform terrain illumination. End entities receive the dimensional ambient contribution as well.
+- Existing material families are compiled together; the pack has no subpack selector and retains vanilla clouds.
 
-## Rendering limits
+### Water and underwater
+- Multi-direction wave height is applied to water vertices, while the matching analytic slope drives reflection normals. This is geometric vertex displacement, not only a scrolling 2D normal animation.
+- Sun and moon highlights use broad lobes for softer reflections; water opacity and Fresnel response vary with view angle.
+- Underwater blocks and actor meshes receive animated clip-space vertex refraction. Underwater lighting adds layered caustics, blue-green scattering and depth-dependent fog intended to create a softer, hazier view.
+- A near-interface shimmer is added to the water surface to make the transition more legible.
 
-This is a high-quality raster-lighting approximation within the RenderDragon material interface, not path tracing or full global illumination. The current terrain material does not expose a conventional per-pixel world normal or a depth buffer for a complete screen-space GI solution. The lighting pass therefore builds on the lightmap, vertex shade, sky model and material data that the engine actually supplies.
-
-## Subpacks
-
-The pack is built without subpacks. There are no alternate visual variants or empty "DEFAULT" selector in the resource-pack UI.
+### Rendering limits — important
+RenderDragon's material interface used here does not expose a scene-color texture or a post-process pass to these material shaders. Therefore this build cannot perform true screen-space refraction of the already-rendered scene, Gaussian blur, physically correct reflection of arbitrary terrain/entities, or a full SEUS PTGI underwater post-process. The underwater distortion bends geometry vertices and the fog/scattering approximates blur; it is not a sample of the framebuffer. The water mesh also has the engine's existing vertex density, so the shader cannot create new tessellation. The displacement is coherent across shared world-space vertices, but it is not a path-traced or tessellated ocean surface.
 
 ## Build and validation
 
-GitHub Actions compiles the Android material binaries, verifies that the manifest version matches the pack version, and checks that no subpack metadata is emitted. A successful build confirms compilation and package structure; it does not prove in-game visual quality. Import through MTBinLoader2 and test daylight, dusk, night, rain, caves and torch-lit interiors.
+GitHub Actions builds every material family declared by the NEWB X Legacy Android pipeline and validates the compiled .material.bin output, RenderChunk binary, pack manifest version and absence of subpacks. A successful build proves compilation and package structure, not visual correctness on a phone. In-game testing through MTBinLoader2 is still required for wave seams, entity distortion, and eye-comfort tuning.
 
 ## Project structure
 
-- `src/eivoris/config.h` — rendering configuration.
-- `src/eivoris/functions/water.h` — water reflection and stable optical wave normals.
-- `scripts/apply_realistic_world_lighting.py` — world-lighting and underwater integration patch.
-- `.github/workflows/build-shader.yml` — reproducible Android build pipeline.
+- src/eivoris/config.h — global lighting, atmosphere and water parameters.
+- src/eivoris/functions/water.h — geometric wave displacement and optical water response.
+- scripts/apply_eivoris_031.py — dimension atmosphere and underwater integration patches.
+- .github/workflows/build-shader.yml — reproducible Android material build.
 
 ## Upstream and licensing
 
 NEWB X Legacy: https://github.com/devendrn/newb-x-mcbe
 
-The upstream source is MIT-licensed. See `THIRD_PARTY_NOTICES.md` for attribution and notices.
+The upstream source is MIT-licensed. See THIRD_PARTY_NOTICES.md for attribution and notices.
