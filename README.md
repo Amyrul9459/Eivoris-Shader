@@ -10,6 +10,12 @@ EIVORIS is built on NEWB X Legacy for Minecraft Bedrock RenderDragon and Android
 - Underwater fog receives a blue-green tint and distance-dependent opacity; underwater screen-space distortion is increased but bounded.
 - The wave field uses four sine bands and analytic derivatives to reduce the cost of the previous multi-octave noise field.
 
+## RenderDragon material coverage
+
+The current NEWB X Legacy source tree provides 13 complete material shader implementations: `Actor`, `ActorGlint`, `ActorMultiTexture`, `Clouds`, `EndSky`, `ItemInHandColor`, `ItemInHandColorGlint`, `ItemInHandTextured`, `RenderChunk`, `Sky`, `Stars`, `SunMoon`, and `Weather`. EIVORIS tracks these in `src/eivoris/material_coverage.json`. This is the verified coverage of the current foundation, not a claim that Minecraft only has 13 engine materials.
+
+Additional engine material names must not be added as empty folders or copies of unrelated shaders. Each expansion requires the matching RenderDragon material contract, vertex/fragment interfaces, uniforms, and a successful MTBinLoader2 compile. The CI validator now checks the configured material inventory, compiled binary count/names, and the actual manifest version against `pack_config.toml`; this specifically closes the earlier version mismatch gap.
+
 ## Important geometry limitation
 
 RenderChunk can only displace vertices supplied by Minecraft; it cannot subdivide the water mesh. A 0.5-block trough therefore depends on the density and layout of the vanilla water surface mesh. The vertex shader cannot guarantee a smooth continuous ocean surface if the source mesh has too few vertices. The build must be imported and visually tested in Minecraft.
