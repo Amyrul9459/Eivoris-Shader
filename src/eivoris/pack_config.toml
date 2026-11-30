@@ -1,5 +1,5 @@
 name = "EIVORIS PHOTON"
-version = [0, 1, 0]
+version = [0, 2, 2]
 min_supported_mc_version = [1, 26, 0]
 description = '''
 §r§l§5EIVORIS PHOTON§r
@@ -24,5 +24,5 @@ EIVORIS PHOTON visual implementation — EIVORIS Team.
 define = "DEFAULT"
 materials = []
 description = '''
-EIVORIS PHOTON — lightweight cinematic water and lighting.
+EIVORIS PHOTON 0.2.2 — displaced water, animated caustics and underwater depth fog.
 '''
