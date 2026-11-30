@@ -15,6 +15,8 @@ values = {
     "NL_MIN_LIGHTING_BOOST": "0.88",
     "NL_NETHER_AMBIENT": "vec3(3.10,2.05,1.48)",
     "NL_END_AMBIENT": "vec3(1.72,1.48,2.10)",
+    "NL_END_ZENITH_COL": "vec3(0.075,0.025,0.16)",
+    "NL_END_HORIZON_COL": "vec3(0.28,0.11,0.39)",
     "NL_DAWN_SUNLIGHT_COL": "vec3(1.0,0.56,0.34)",
     "NL_NOON_SUNLIGHT_COL": "vec3(1.0,0.96,0.88)",
     "NL_NIGHT_MOONLIGHT_COL": "vec3(0.27,0.34,0.52)",
@@ -205,7 +207,7 @@ sky = sky.replace(
     """  if (env.end) {
     sky = renderEndSky(skycol.horizon, skycol.zenith, viewDir, t);
   } else {
-    sky = renderOverworldSky(skycol, env, viewDir, t, isSkyPlane);""",
+    sky = renderOverworldSky(skycol, env, viewDir, isSkyPlane);""",
     """  if (env.end) {
     sky = renderEndSky(skycol.horizon, skycol.zenith, viewDir, t);
   } else if (env.nether) {
