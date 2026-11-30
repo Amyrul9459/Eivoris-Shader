@@ -2,17 +2,19 @@
 
 EIVORIS PHOTON is a Photon-inspired Bedrock shader built on the NEWB X Legacy RenderDragon material pipeline. NEWB supplies the material architecture and Android compiler path; EIVORIS supplies its own water, underwater-lighting and color implementation. The target runtime is MTBinLoader2 on Android.
 
-## EIVORIS PHOTON 0.2.2
+## EIVORIS PHOTON 0.2.3
 
 ### Water surface
-- Four directional wave bands plus two low-frequency swells, evaluated in world space.
+- Five non-symmetric directional wave bands plus two low-frequency swells, evaluated in world space.
+- Faster wave evolution (2.05x time scale), increased displacement and deeper asymmetric trough profile.
+- Broad exponential sun glint to reduce sharp highlight artifacts and visible interference patterns.
 - Vertex displacement and analytic surface gradients are computed together to avoid repeated wave sampling.
 - Increased wave height slightly and brought the near-field displacement into focus while fading distant geometry to reduce shimmer.
 - Fresnel reflection of the environment sky, a broad soft sun highlight, a moon glint and source-colored torch sparkle.
 - Rain reduces reflection energy.
 
 ### Underwater
-- Two differently oriented animated caustic fields create broken light patches on block surfaces and entities.
+- Two differently oriented world-space animated caustic fields create broken light patches without the old 16-block tiled repetition.
 - Underwater ambient light shifts toward blue-green rather than remaining neutral.
 - A RenderChunk fog-stage patch adds shallow-to-deep teal absorption using the existing fog varying and environment flag.
 - The patch adds no new sampler, render target, material, or uniform, preserving the current MTBinLoader2 material interface.
