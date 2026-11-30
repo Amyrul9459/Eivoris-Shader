@@ -1,31 +1,32 @@
 # EIVORIS Shader
 
-EIVORIS is being rebuilt around NEWB X Legacy as its RenderDragon material and build foundation. The first development milestone is water; lighting, sky, rain and other effects will be tuned only after water is validated in-game.
+EIVORIS is built on NEWB X Legacy for Minecraft Bedrock RenderDragon and Android material-bin loading.
 
-## Water milestone 0.2
+## Version 0.2.5 — water and underwater pass
 
-The water implementation targets actual vertex displacement in the RenderChunk vertex stage, not normal-map animation alone:
+- Asymmetric four-band world-space water displacement: troughs can descend to 0.5 block while crests are limited to 0.075 block.
+- Analytic wave gradients are used for reflection normals; this avoids repeated finite-difference height evaluations.
+- Underwater lighting uses world-space animated caustic bands rather than block-local tiled coordinates.
+- Underwater fog receives a blue-green tint and distance-dependent opacity; underwater screen-space distortion is increased but bounded.
+- The wave field uses four sine bands and analytic derivatives to reduce the cost of the previous multi-octave noise field.
 
-- Three directional wave bands with different wavelengths and speeds.
-- World-space height displacement applied to water-surface vertices before projection.
-- Analytic derivatives of the same height field for reflection normals.
-- Fresnel reflection, NEWB sky reflection and animated fine-scale surface detail.
-- Distance fade to reduce far-field vertex shimmer.
+## Important geometry limitation
 
-**Geometry limitation:** RenderChunk can only displace vertices Minecraft supplies. It cannot subdivide the water mesh. If the vanilla water surface has only a few vertices per block, displacement may appear as coarse planar facets rather than a continuously tessellated ocean. The Android build must be tested in-game before amplitude, wavelength or mesh limitations can be judged.
+RenderChunk can only displace vertices supplied by Minecraft; it cannot subdivide the water mesh. A 0.5-block trough therefore depends on the density and layout of the vanilla water surface mesh. The vertex shader cannot guarantee a smooth continuous ocean surface if the source mesh has too few vertices. The build must be imported and visually tested in Minecraft.
 
-## Build
+## Build and validation
 
-GitHub Actions builds the Android .mcpack against NEWB X Legacy and uploads eivoris-shader.mcpack as an artifact. MTBinLoader2 is the intended Android material loader. The pack is not considered tested until it has been imported and inspected in Minecraft on-device.
+GitHub Actions builds an Android mcpack using NEWB X Legacy and validates the presence of compiled material.bin files and a valid manifest. A successful build is not proof of in-game visual correctness. MTBinLoader2 is the intended Android loader.
 
 ## Project structure
 
-- src/eivoris/config.h — EIVORIS configuration overlay.
-- src/eivoris/functions/water.h — EIVORIS water displacement and shading.
-- .github/workflows/build-shader.yml — Android build and material-bin validation.
+- src/eivoris/config.h — EIVORIS rendering configuration.
+- src/eivoris/functions/water.h — water displacement and reflection.
+- scripts/apply_bsl_lighting.py — lighting and underwater integration patch.
+- .github/workflows/build-shader.yml — Android build pipeline.
 
 ## Upstream and licensing
 
-NEWB X Legacy source: https://github.com/devendrn/newb-x-mcbe
+NEWB X Legacy: https://github.com/devendrn/newb-x-mcbe
 
-The upstream source is MIT-licensed. EIVORIS retains its own project identity and water implementation; upstream source and notices remain attributed.
+The upstream source is MIT-licensed. Upstream attribution and notices remain in the pack.
