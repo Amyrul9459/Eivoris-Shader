@@ -21,13 +21,13 @@ jobs:
           git -C upstream fetch --depth 1 origin 13e9c87749855cba8da7e381edaf586b9c8fd01f
           git -C upstream checkout --detach FETCH_HEAD
           git -C upstream rev-parse HEAD
-      - name: Apply EIVORIS realistic world lighting
+      - name: Apply EIVORIS 0.3.1 atmosphere and water integration
         run: |
           cp src/eivoris/config.h upstream/src/newb/config.h
           cp src/eivoris/pack_config.toml upstream/src/newb/pack_config.toml
           cp src/eivoris/functions/water.h upstream/src/newb/functions/water.h
           rm -rf upstream/assets/subpacks
-          python scripts/apply_realistic_world_lighting.py
+          python scripts/apply_eivoris_031.py
       - name: Install build dependencies
         working-directory: upstream
         run: python -m pip install -r requirements.txt
@@ -64,11 +64,16 @@ jobs:
           with ZipFile(pack) as archive:
               names = archive.namelist()
               bins = [n for n in names if n.endswith(".material.bin")]
-              if not bins:
-                  raise SystemExit("No compiled .material.bin files found")
+              if len(bins) != 13:
+                  raise SystemExit(f"Expected all 13 material binaries from the Android pipeline, found {len(bins)}: {bins}")
               renderchunk_bins = [n for n in bins if "renderchunk" in Path(n).name.lower()]
               if not renderchunk_bins:
                   raise SystemExit(f"RenderChunk material binary missing; found: {bins}")
+              required_materials = ("actor", "actormultitexture", "actorglint", "renderchunk")
+              missing = [material for material in required_materials
+                         if not any(material in Path(item).name.lower() for item in bins)]
+              if missing:
+                  raise SystemExit(f"Required patched material binaries missing: {missing}")
               if "manifest.json" not in names:
                   raise SystemExit("manifest.json missing")
               manifest = json.loads(archive.read("manifest.json"))
