@@ -1,39 +1,50 @@
 # EIVORIS PHOTON
 
-EIVORIS PHOTON is a Photon-inspired Bedrock shader built on the NEWB X Legacy RenderDragon material pipeline. NEWB supplies the material architecture and Android compiler path; EIVORIS supplies its own visual tuning and water model. The target runtime is MTBinLoader2 on Android.
+EIVORIS PHOTON is a Photon-inspired Bedrock shader built on the NEWB X Legacy RenderDragon material pipeline. NEWB supplies the material architecture and Android compiler path; EIVORIS supplies its own water, underwater-lighting and color implementation. The target runtime is MTBinLoader2 on Android.
 
-## PHOTON 0.1.0 — first Android milestone
+## EIVORIS PHOTON 0.2.2
 
-The water implementation targets actual vertex displacement in the RenderChunk vertex stage, not normal-map animation alone:
+### Water surface
+- Four directional wave bands plus two low-frequency swells, evaluated in world space.
+- Vertex displacement and analytic surface gradients are computed together to avoid repeated wave sampling.
+- Increased wave height slightly and brought the near-field displacement into focus while fading distant geometry to reduce shimmer.
+- Fresnel reflection of the environment sky, a broad soft sun highlight, a moon glint and source-colored torch sparkle.
+- Rain reduces reflection energy.
 
-- Four directional wave bands with different wavelengths and speeds.
-- 35% faster temporal evolution for the wave field, without increasing displacement amplitude or shader sampling cost.
-- World-space height displacement applied to water-surface vertices before projection.
-- Analytic derivatives of the same height field for reflection normals.
-- Fresnel reflection, NEWB sky reflection and animated fine-scale surface detail.
-- Distance fade to reduce far-field vertex shimmer.
+### Underwater
+- Two differently oriented animated caustic fields create broken light patches on block surfaces and entities.
+- Underwater ambient light shifts toward blue-green rather than remaining neutral.
+- A RenderChunk fog-stage patch adds shallow-to-deep teal absorption using the existing fog varying and environment flag.
+- The patch adds no new sampler, render target, material, or uniform, preserving the current MTBinLoader2 material interface.
 
-**Geometry limitation:** RenderChunk can only displace vertices Minecraft supplies. It cannot subdivide the water mesh. If the vanilla water surface has only a few vertices per block, displacement may appear as coarse planar facets rather than a continuously tessellated ocean. The Android build must be tested in-game before amplitude, wavelength or mesh limitations can be judged.
+### Lighting
+- Brighter, more balanced daylight with lifted sky ambient.
+- Warm, source-colored torch emission.
+- Softer crevice darkening and restrained foliage lift.
+- Vanilla cloud material remains untouched.
 
-## Current visual tuning
+## Important reflection limitation
 
-- ACES tone mapping with a brighter, more balanced daylight profile.
-- Reduced shadow crush and stronger minimum-light lift.
-- Warm amber torch emission and restrained cool-shadow / warm-highlight grading.
-- The build validation script checks the EIVORIS profile instead of overwriting it with separate NEWB values.
+The current RenderChunk material exposes sky/environment reflection but does not expose a scene-color or reflection render target. Therefore this version does **not** claim full screen-space reflection of arbitrary objects such as docks, trees, or terrain. True object reflection requires a compatible scene-color/depth capture or a dedicated reflection pass supplied by the runtime/material loader. Faking those reflections with a procedural sky would be misleading.
+
+## Performance and geometry constraints
+
+Water displacement runs in the existing RenderChunk vertex stage and uses analytic derivatives; no additional texture fetch is added to the water field. The GPU still receives Minecraft's original water mesh, so the shader cannot add tessellation where the game does not provide vertices. Visual smoothness and performance must be confirmed on an Android device.
 
 ## Build and test
 
-GitHub Actions builds the Android .mcpack against NEWB X Legacy and uploads eivoris-shader.mcpack as an artifact. MTBinLoader2 is the intended Android material loader. The pack is not considered tested until it has been imported and inspected in Minecraft on-device.
+GitHub Actions builds an Android .mcpack against NEWB X Legacy and validates that the package contains a manifest and compiled .material.bin files. Import the pack through MTBinLoader2 and test it in Minecraft; a successful CI build confirms compilation and package structure, not in-game visual quality.
 
 ## Project structure
 
-- src/eivoris/config.h — EIVORIS configuration overlay.
-- src/eivoris/functions/water.h — EIVORIS water displacement and shading.
-- .github/workflows/build-shader.yml — Android build and material-bin validation.
+- `src/eivoris/config.h` — EIVORIS configuration overlay.
+- `src/eivoris/functions/water.h` — EIVORIS water displacement and shading.
+- `src/eivoris/functions/lighting.h` — EIVORIS lighting and caustics.
+- `scripts/apply_eivoris_renderchunk.py` — targeted underwater fog integration.
+- `.github/workflows/build-shader.yml` — Android build and material-bin validation.
 
 ## Upstream and licensing
 
 NEWB X Legacy source: https://github.com/devendrn/newb-x-mcbe
 
-The upstream source is MIT-licensed. EIVORIS retains its own project identity and water implementation; upstream source and notices remain attributed.
+The upstream source is MIT-licensed. EIVORIS retains its own project identity and visual implementation; upstream source and notices remain attributed.
