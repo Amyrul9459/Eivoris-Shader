@@ -7,36 +7,33 @@
 #include "clouds.h"
 #include "noise.h"
 
-// EIVORIS WATER ENGINE 0.2.5
-// Independent world-space wave model. NEWB is used only for engine integration.
-// The surface field is continuous across adjacent water blocks.
+// EIVORIS WATER ENGINE 0.2.6
+// Stable optical wave field. Vertex positions are intentionally not displaced:
+// RenderChunk water faces share coarse vertices and displacement tears vertical
+// faces into columns. The wave field drives analytic normals instead.
 
-// EIVORIS 0.2.5 — asymmetric, low-cost world-space displacement.
-float eivorisWaterHeight(vec2 p, highp float t) {
-  float a = sin(dot(p, normalize(vec2(0.91, 0.41))*0.92) - 1.05*t + 0.4);
-  float b = sin(dot(p, normalize(vec2(-0.36, 0.93))*1.18) - 1.42*t + 2.2);
-  float c = sin(dot(p, normalize(vec2(0.57, -0.82))*1.48) - 1.85*t + 4.1);
-  float d = sin(dot(p, normalize(vec2(-0.96, -0.27))*1.82) - 2.15*t + 1.3);
-  float field = 0.40*a + 0.29*b + 0.19*c + 0.12*d;
-  float trough = -0.50 * pow(max(-field, 0.0), 5.0);
-  float crest  =  0.075 * pow(max(field, 0.0), 0.35);
-  return trough + crest;
+float eivorisWaterField(vec2 p, highp float t) {
+  float a = sin(dot(p, vec2(0.82, 0.57))*1.10 - t*1.45);
+  float b = sin(dot(p, vec2(-0.44, 0.90))*1.55 - t*1.92 + 1.7);
+  float c = sin(dot(p, vec2(0.96, -0.28))*2.05 - t*2.35 + 3.1);
+  float d = sin(dot(p, vec2(-0.73, -0.68))*2.65 - t*2.75 + 0.6);
+  return 0.38*a + 0.27*b + 0.21*c + 0.14*d;
 }
 
-// Analytic derivative avoids four additional height evaluations per vertex.
 vec2 eivorisWaterGradient(vec2 p, highp float t) {
-  vec2 d0 = normalize(vec2(0.91, 0.41))*0.92;
-  vec2 d1 = normalize(vec2(-0.36, 0.93))*1.18;
-  vec2 d2 = normalize(vec2(0.57, -0.82))*1.48;
-  vec2 d3 = normalize(vec2(-0.96, -0.27))*1.82;
-  float p0=dot(p,d0)-1.05*t+0.4, p1=dot(p,d1)-1.42*t+2.2;
-  float p2=dot(p,d2)-1.85*t+4.1, p3=dot(p,d3)-2.15*t+1.3;
-  float field=0.40*sin(p0)+0.29*sin(p1)+0.19*sin(p2)+0.12*sin(p3);
-  vec2 grad=0.40*cos(p0)*d0+0.29*cos(p1)*d1+0.19*cos(p2)*d2+0.12*cos(p3)*d3;
-  float scale = field < 0.0
-    ? 0.50*5.0*pow(max(-field,0.0001),4.0)
-    : min(0.075*0.35*pow(max(field,0.02),-0.65),0.32);
-  return grad*scale;
+  vec2 d0=vec2(0.82,0.57)*1.10;
+  vec2 d1=vec2(-0.44,0.90)*1.55;
+  vec2 d2=vec2(0.96,-0.28)*2.05;
+  vec2 d3=vec2(-0.73,-0.68)*2.65;
+  float a=dot(p,d0)-t*1.45;
+  float b=dot(p,d1)-t*1.92+1.7;
+  float c=dot(p,d2)-t*2.35+3.1;
+  float d=dot(p,d3)-t*2.75+0.6;
+  vec2 g=0.38*cos(a)*d0+0.27*cos(b)*d1+0.21*cos(c)*d2+0.14*cos(d)*d3;
+  // Sharpen trough slopes without moving mesh vertices.
+  float f=0.38*sin(a)+0.27*sin(b)+0.21*sin(c)+0.14*sin(d);
+  float troughBoost=1.0+0.85*smoothstep(0.15,0.85,-f);
+  return g*troughBoost;
 }
 
 float calculateFresnel(float cosTheta, float f0) {
@@ -53,17 +50,13 @@ vec4 nlWater(
   vec2 worldXZ = gPos.xz;
   float distanceFade = 1.0 - smoothstep(30.0, 58.0, camDist);
 
-  // Actual vertex displacement: the water mesh moves vertically in world space.
-  if (fractCposY > 0.0) {
-    #ifndef NO_WAVE
-      wPos.y += eivorisWaterHeight(worldXZ, t) * distanceFade;
-    #endif
-  }
-
+  // Never displace RenderChunk water vertices. The vanilla mesh is too coarse
+  // and shared side/top boundaries produce stretched transparent columns.
+  // All wave motion is represented by a continuous world-space normal field.
   vec3 nrm;
   if (fractCposY > 0.0) {
     #ifndef NO_WAVE
-      vec2 slope = eivorisWaterGradient(worldXZ, t) * distanceFade;
+      vec2 slope = eivorisWaterGradient(worldXZ, t) * distanceFade * 0.42;
       nrm = normalize(vec3(slope.x, -1.0, slope.y));
     #else
       nrm = vec3(0.0, -1.0, 0.0);
