@@ -52,7 +52,7 @@ print("Applied EIVORIS BSL-inspired lighting profile.")
 # EIVORIS underwater pass: absolute world-space caustics and visible depth fog.
 underwater = path.parent / "functions" / "lighting.h"
 lighting = underwater.read_text()
-pattern = r"void nlUnderwaterLighting\\(inout vec3 light, inout vec3 pos, vec2 lit, vec2 uv1, vec3 tiledCpos, vec3 cPos, highp float t, vec3 horizonCol\\) \\{.*?\\n\\}"
+pattern = r"void nlUnderwaterLighting\(inout vec3 light, inout vec3 pos, vec2 lit, vec2 uv1, vec3 tiledCpos, vec3 cPos, highp float t, vec3 horizonCol\) \{.*?\n\}"
 replacement = r'''void nlUnderwaterLighting(inout vec3 light, inout vec3 pos, vec2 lit, vec2 uv1, vec3 tiledCpos, vec3 cPos, highp float t, vec3 horizonCol) {
   vec2 p = cPos.xz;
   float w0 = sin(p.x*1.73 + sin(p.y*1.31 + t*0.72)*1.35 + t*0.91);
