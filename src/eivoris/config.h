@@ -1,6 +1,6 @@
 #ifndef NL_CONFIG_H
 #define NL_CONFIG_H
-/* EIVORIS 0.2.5 — NEWB X Legacy baseline, deep water and underwater pass. */
+/* EIVORIS 0.2.6 — NEWB X Legacy baseline, deep water and underwater pass. */
 #define NL_TONEMAP_TYPE 3
 #define NL_GAMMA 1.33
 #define NL_SUNLIGHT_INTENSITY 3.3
