@@ -7,42 +7,39 @@
 #include "clouds.h"
 #include "noise.h"
 
-// EIVORIS WATER ENGINE 0.2.5
-// Independent world-space wave model. NEWB is used only for engine integration.
-// The surface field is continuous across adjacent water blocks.
+// EIVORIS WATER ENGINE 0.3.1
+// A coherent multi-direction height field drives vertex displacement and
+// the optical surface normal. Adjacent vertices evaluate the same world field.
 
-// EIVORIS 0.2.5 — asymmetric, low-cost world-space displacement.
 float eivorisWaterHeight(vec2 p, highp float t) {
-  float a = sin(dot(p, normalize(vec2(0.91, 0.41))*0.92) - 1.05*t + 0.4);
-  float b = sin(dot(p, normalize(vec2(-0.36, 0.93))*1.18) - 1.42*t + 2.2);
-  float c = sin(dot(p, normalize(vec2(0.57, -0.82))*1.48) - 1.85*t + 4.1);
-  float d = sin(dot(p, normalize(vec2(-0.96, -0.27))*1.82) - 2.15*t + 1.3);
-  float field = 0.40*a + 0.29*b + 0.19*c + 0.12*d;
-  float trough = -0.50 * pow(max(-field, 0.0), 5.0);
-  float crest  =  0.075 * pow(max(field, 0.0), 0.35);
-  return trough + crest;
+  float a = sin(dot(p, vec2(0.82,0.57))*1.10 - t*1.45);
+  float b = sin(dot(p, vec2(-0.44,0.90))*1.55 - t*1.92 + 1.7);
+  float c = sin(dot(p, vec2(0.96,-0.28))*2.05 - t*2.35 + 3.1);
+  float d = sin(dot(p, vec2(-0.73,-0.68))*2.65 - t*2.75 + 0.6);
+  float ripples = sin(dot(p, vec2(0.31,0.95))*3.7 - t*3.1);
+  return 0.105*(0.38*a + 0.27*b + 0.21*c + 0.14*d) + 0.010*ripples;
 }
 
-// Analytic derivative avoids four additional height evaluations per vertex.
-vec2 eivorisWaterGradient(vec2 p, highp float t) {
-  vec2 d0 = normalize(vec2(0.91, 0.41))*0.92;
-  vec2 d1 = normalize(vec2(-0.36, 0.93))*1.18;
-  vec2 d2 = normalize(vec2(0.57, -0.82))*1.48;
-  vec2 d3 = normalize(vec2(-0.96, -0.27))*1.82;
-  float p0=dot(p,d0)-1.05*t+0.4, p1=dot(p,d1)-1.42*t+2.2;
-  float p2=dot(p,d2)-1.85*t+4.1, p3=dot(p,d3)-2.15*t+1.3;
-  float field=0.40*sin(p0)+0.29*sin(p1)+0.19*sin(p2)+0.12*sin(p3);
-  vec2 grad=0.40*cos(p0)*d0+0.29*cos(p1)*d1+0.19*cos(p2)*d2+0.12*cos(p3)*d3;
-  float scale = field < 0.0
-    ? 0.50*5.0*pow(max(-field,0.0001),4.0)
-    : min(0.075*0.35*pow(max(field,0.02),-0.65),0.32);
-  return grad*scale;
+vec2 eivorisWaterSlope(vec2 p, highp float t) {
+  vec2 d0 = vec2(0.82,0.57)*1.10;
+  vec2 d1 = vec2(-0.44,0.90)*1.55;
+  vec2 d2 = vec2(0.96,-0.28)*2.05;
+  vec2 d3 = vec2(-0.73,-0.68)*2.65;
+  vec2 d4 = vec2(0.31,0.95)*3.7;
+  float a = dot(p,d0)-t*1.45;
+  float b = dot(p,d1)-t*1.92+1.7;
+  float c = dot(p,d2)-t*2.35+3.1;
+  float d = dot(p,d3)-t*2.75+0.6;
+  float e = dot(p,d4)-t*3.1;
+  return 0.105*(0.38*cos(a)*d0 + 0.27*cos(b)*d1 +
+                0.21*cos(c)*d2 + 0.14*cos(d)*d3) +
+         0.010*cos(e)*d4;
 }
 
 float calculateFresnel(float cosTheta, float f0) {
-  float f = 1.0 - clamp(abs(cosTheta), 0.0, 1.0);
-  float f2 = f * f;
-  return f0 + (1.0 - f0) * f2 * f2 * f;
+  float f = 1.0-clamp(abs(cosTheta),0.0,1.0);
+  float f2 = f*f;
+  return f0+(1.0-f0)*f2*f2*f;
 }
 
 vec4 nlWater(
@@ -51,68 +48,65 @@ vec4 nlWater(
   float fractCposY, float camDist, highp float t
 ) {
   vec2 worldXZ = gPos.xz;
-  float distanceFade = 1.0 - smoothstep(30.0, 58.0, camDist);
-
-  // Actual vertex displacement: the water mesh moves vertically in world space.
-  if (fractCposY > 0.0) {
-    #ifndef NO_WAVE
-      wPos.y += eivorisWaterHeight(worldXZ, t) * distanceFade;
-    #endif
-  }
+  float distanceFade = 1.0-smoothstep(26.0,54.0,camDist);
+  vec2 slope = eivorisWaterSlope(worldXZ,t);
 
   vec3 nrm;
   if (fractCposY > 0.0) {
-    #ifndef NO_WAVE
-      vec2 slope = eivorisWaterGradient(worldXZ, t) * distanceFade;
-      nrm = normalize(vec3(slope.x, -1.0, slope.y));
-    #else
-      nrm = vec3(0.0, -1.0, 0.0);
-    #endif
+    // Actual vertex-height motion, not only a scrolling normal animation.
+    // Shared world-space phase keeps neighboring water vertices coherent.
+    wPos.y += eivorisWaterHeight(worldXZ,t)*distanceFade;
+    nrm = normalize(vec3(-slope.x*distanceFade,-1.0,-slope.y*distanceFade));
   } else {
-    vec2 sideBump = vec2(
-      movingNoise2D(gPos.xz + gPos.yy, NL_WATER_WAVE_SPEED * t, 0.6),
-      movingNoise2D(gPos.zx + gPos.yy, NL_WATER_WAVE_SPEED * t + 1.7, 0.6)
+    vec2 sideWave = vec2(
+      sin(gPos.x*1.7 + gPos.y*0.9 - t*1.1),
+      sin(gPos.z*1.5 - gPos.y*0.7 - t*0.95)
     );
-    nrm = normalize(vec3(normalize(viewDir.xz) + sideBump * NL_WATER_BUMP * 0.30, -0.12));
+    nrm = normalize(vec3(normalize(viewDir.xz)+sideWave*0.12,-0.18));
   }
 
-  // Reflect sky along the displaced surface normal.
-  float cosR = dot(nrm, viewDir);
-  vec3 reflectedDir = viewDir - 2.0 * cosR * nrm;
-  vec3 skyReflectionDir = normalize(vec3(reflectedDir.x, -reflectedDir.y, reflectedDir.z));
-  vec3 waterRefl = nlRenderSky(skycol, env, reflectedDir, t, false);
+  float cosR = dot(nrm,viewDir);
+  vec3 reflectedDir = viewDir-2.0*cosR*nrm;
+  vec3 skyReflectionDir = normalize(vec3(reflectedDir.x,-reflectedDir.y,reflectedDir.z));
+  vec3 waterRefl = nlRenderSky(skycol,env,reflectedDir,t,false);
 
   #ifdef NL_CLOUD_AURORA_REFLECTION
     if (reflectedDir.y < 0.0) {
-      vec4 cloudRefl = nlCloudAuroraReflection(skycol, env, reflectedDir, wPos, CAMERA_POS, t);
-      waterRefl = mix(waterRefl, cloudRefl.rgb, cloudRefl.a);
+      vec4 cloudRefl = nlCloudAuroraReflection(skycol,env,reflectedDir,wPos,CAMERA_POS,t);
+      waterRefl = mix(waterRefl,cloudRefl.rgb,cloudRefl.a);
     }
   #endif
 
-  float sunAlignment = max(dot(skyReflectionDir, normalize(env.sunDir)), 0.0);
-  // Broad, low-energy specular lobe: soft sun reflection, not a hard white dot.
-  float sunDisk = pow(sunAlignment, 30.0);
-  float sunHalo = pow(sunAlignment, 10.0);
-  float daylight = (1.0 - env.rainFactor) * smoothstep(-0.20, 0.08, env.dayFactor);
-  vec3 sunColor = mix(vec3(1.0, 0.48, 0.30), vec3(1.0, 0.90, 0.78),
-                      smoothstep(-0.10, 0.65, env.dayFactor));
-  waterRefl += sunColor * (0.34 * sunDisk + 0.075 * sunHalo) * daylight;
+  float sunAlignment = max(dot(skyReflectionDir,normalize(env.sunDir)),0.0);
+  float moonAlignment = max(dot(skyReflectionDir,normalize(env.moonDir)),0.0);
+  float daylight = (1.0-env.rainFactor)*smoothstep(-0.20,0.08,env.dayFactor);
+  float roughness = 0.17 + 0.10*(1.0-distanceFade);
+  float sunCore = pow(sunAlignment,mix(56.0,28.0,roughness));
+  float sunBloom = pow(sunAlignment,8.0);
+  vec3 sunColor = mix(vec3(1.0,0.52,0.34),vec3(1.0,0.93,0.82),
+                      smoothstep(-0.10,0.65,env.dayFactor));
+  waterRefl += sunColor*(0.27*sunCore+0.065*sunBloom)*daylight;
+  waterRefl += vec3(0.42,0.55,0.82)*pow(moonAlignment,70.0)*
+               smoothstep(0.05,0.55,-env.dayFactor)*(1.0-env.rainFactor);
 
-  float moonAlignment = max(dot(skyReflectionDir, normalize(env.moonDir)), 0.0);
-  float moonGlint = pow(moonAlignment, 120.0) * smoothstep(0.05, 0.55, -env.dayFactor);
-  waterRefl += vec3(0.43, 0.56, 0.82) * moonGlint * (1.0 - env.rainFactor);
+  float waveSpec = pow(max(0.0,dot(normalize(slope+vec2(0.0001)),normalize(viewDir.xz))),5.0);
+  waterRefl += vec3(0.18,0.28,0.32)*waveSpec*distanceFade*0.035;
+  float torchSpark = pow(max(0.0,dot(skyReflectionDir,
+                      normalize(vec3(viewDir.x,0.35,viewDir.z)))),22.0);
+  waterRefl += torchColor*NL_TORCHLIGHT_INTENSITY*lit.x*torchSpark*0.055;
 
-  float torchSpark = pow(max(0.0, dot(skyReflectionDir, normalize(vec3(viewDir.x, 0.35, viewDir.z)))), 24.0);
-  waterRefl += torchColor * NL_TORCHLIGHT_INTENSITY * lit.x * torchSpark * 0.07;
+  float interfaceBand = exp(-abs(CAMERA_POS.y-gPos.y)*0.72);
+  waterRefl += vec3(0.07,0.23,0.27)*interfaceBand*
+               (0.18+0.18*sin(t*1.7+gPos.x*0.4+gPos.z*0.35));
 
-  if (!env.end) waterRefl *= 0.05 + lit.y * 1.14;
-  waterRefl *= 1.0 - 0.68 * env.rainFactor;
+  if (!env.end) waterRefl *= 0.06+lit.y*1.08;
+  waterRefl *= 1.0-0.68*env.rainFactor;
 
-  float fresnel = calculateFresnel(cosR, 0.055);
-  float opacity = 1.0 - abs(cosR);
-  color.rgb *= 0.22 * NL_WATER_TINT * (1.0 - 0.78 * fresnel);
-  color.a = mix(COLOR.a * NL_WATER_TRANSPARENCY, 1.0, opacity * opacity);
-  return vec4(waterRefl, fresnel);
+  float fresnel = calculateFresnel(cosR,0.055);
+  float opacity = 1.0-abs(cosR);
+  color.rgb *= 0.22*NL_WATER_TINT*(1.0-0.78*fresnel);
+  color.a = mix(COLOR.a*NL_WATER_TRANSPARENCY,1.0,opacity*opacity);
+  return vec4(waterRefl,fresnel);
 }
 
 #endif
