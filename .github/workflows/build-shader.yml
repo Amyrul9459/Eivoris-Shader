@@ -78,6 +78,11 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print(f"version={version}", file=output)
           PY
+      - name: Validate configured material coverage and manifest version
+        run: |
+          PACK=$(find upstream/build -maxdepth 1 -name 'eivoris-shader-v*.mcpack' -print -quit)
+          test -n "$PACK"
+          python scripts/validate_material_pack.py "$PACK"
       - name: Upload Android MTBinLoader2 pack
         uses: actions/upload-artifact@v4
         with:

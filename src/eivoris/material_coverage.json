@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "foundation": "NEWB X Legacy",
+  "loader_target": "MTBinLoader2 / RenderDragon Android",
+  "policy": "Only material names with real shader source triplets are listed as build-supported. Do not add speculative engine material names without source and loader evidence.",
+  "materials": [
+    {"name":"Actor","coverage":"entity geometry"},
+    {"name":"ActorGlint","coverage":"entity enchantment glint"},
+    {"name":"ActorMultiTexture","coverage":"multi-texture entity geometry"},
+    {"name":"Clouds","coverage":"vanilla cloud rendering"},
+    {"name":"EndSky","coverage":"End dimension sky"},
+    {"name":"ItemInHandColor","coverage":"colored held items"},
+    {"name":"ItemInHandColorGlint","coverage":"glint on colored held items"},
+    {"name":"ItemInHandTextured","coverage":"textured held items"},
+    {"name":"RenderChunk","coverage":"terrain, blocks, water and world chunk surfaces"},
+    {"name":"Sky","coverage":"Overworld sky"},
+    {"name":"Stars","coverage":"night sky stars"},
+    {"name":"SunMoon","coverage":"sun and moon discs"},
+    {"name":"Weather","coverage":"rain and snow rendering"}
+  ]
+}
