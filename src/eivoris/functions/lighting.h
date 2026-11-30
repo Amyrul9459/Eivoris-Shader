@@ -127,11 +127,17 @@ vec3 nlLighting(
 
 void nlUnderwaterLighting(inout vec3 light, inout vec3 pos, vec2 lit, vec2 uv1, vec3 tiledCpos, vec3 cPos, highp float t, vec3 horizonCol) {
   if (uv1.y < 0.9) {
-    float caustics = disp(tiledCpos, NL_WATER_WAVE_SPEED*t);
-    caustics *= 3.0*caustics;
-    light += NL_UNDERWATER_BRIGHTNESS + NL_CAUSTIC_INTENSITY*caustics*(0.15 + lit.y + lit.x*0.7);
+    // Two inexpensive, differently oriented animated caustic fields.
+    // Their product creates broken light patches instead of uniform pulsing.
+    float causticA = disp(tiledCpos*vec3(1.0,1.35,0.9), NL_WATER_WAVE_SPEED*t*1.20);
+    float causticB = disp(tiledCpos.zyx*vec3(1.2,0.85,1.1), NL_WATER_WAVE_SPEED*t*0.87 + 2.4);
+    float causticBands = sin((causticA + causticB)*22.0 + 0.35*sin(t*0.7));
+    float caustics = pow(max(causticBands, 0.0), 7.0);
+    float lightMask = 0.22 + lit.y*0.55 + lit.x*0.45;
+    light += NL_UNDERWATER_BRIGHTNESS + NL_CAUSTIC_INTENSITY*caustics*lightMask;
   }
-  light *= mix(normalize(horizonCol), vec3_splat(0.6), lit.y*0.6);
+  vec3 underwaterAmbient = mix(normalize(horizonCol), vec3(0.16,0.42,0.48), 0.48);
+  light *= mix(underwaterAmbient, vec3(0.48,0.66,0.70), lit.y*0.22);
   #ifdef NL_UNDERWATER_WAVE
     pos.xy += NL_UNDERWATER_WAVE*min(0.05*pos.z,0.6)*sin(t*1.2 + dot(cPos,vec3_splat(PI_HALF)));
   #endif
@@ -203,9 +209,11 @@ vec3 nlEntityLighting(nl_skycolor skycol, nl_environment env, vec3 pos, vec4 nor
 
   if (env.underwater) {
     vec3 gPos = wPos + CAMERA_POS;
-    float caustics = 0.2 + 0.2*sin(dot(gPos, vec3(1.8, 2.4, 2.1)) + 0.8*t);
-    light += 0.8*NL_UNDERWATER_BRIGHTNESS + NL_CAUSTIC_INTENSITY*caustics*(0.1 + tl);
-    light *= mix(normalize(skycol.horizon), vec3_splat(0.5), tileLightCol.b*0.2);
+    float entityCausticA = disp(gPos*vec3(0.045,0.065,0.045), t*1.15);
+    float entityCausticB = disp(gPos.zyx*vec3(0.052,0.038,0.047), t*0.91 + 1.8);
+    float causticLine = pow(max(sin((entityCausticA+entityCausticB)*20.0),0.0), 6.0);
+    light += 0.8*NL_UNDERWATER_BRIGHTNESS + NL_CAUSTIC_INTENSITY*causticLine*(0.12 + tl*0.65);
+    light *= mix(vec3(0.12,0.36,0.43), vec3(0.48,0.63,0.67), tileLightCol.b*0.28);
   }
 
   lum = luminance(light);
