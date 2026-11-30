@@ -11,43 +11,50 @@
 // Independent world-space wave model. NEWB is used only for engine integration.
 // The surface field is continuous across adjacent water blocks.
 
-// Four-band directional wave field. Height and analytic normal are evaluated
-// together so every vertex computes each wave phase only once.
+// Five non-symmetric directional wave bands with a small low-frequency swell.
+// The second harmonic deepens troughs without introducing a tiled normal map.
+// Height and analytic gradient are evaluated together (one phase per band).
 float eivorisWave(vec2 p, vec2 direction, float wavelength, float speed,
                   float amplitude, float phase, highp float t, inout vec2 gradient) {
   float k = 6.2831853 / wavelength;
   float theta = k * dot(p, direction) - speed * t + phase;
-  float fundamental = sin(theta);
-  float harmonic = sin(2.0 * theta + 0.7);
-  float derivative = amplitude * k *
-    (cos(theta) + 0.36 * cos(2.0 * theta + 0.7));
-  gradient += direction * derivative;
-  return amplitude * (fundamental + 0.18 * harmonic);
+  float s1 = sin(theta);
+  float c1 = cos(theta);
+  float s2 = sin(2.0 * theta + 1.5707963);
+  float c2 = cos(2.0 * theta + 1.5707963);
+
+  // Slightly sharper trough profile; keep the slope bounded for mobile GPUs.
+  float shape = s1 + 0.20 * s2;
+  float slope = amplitude * k * (c1 + 0.40 * c2);
+  gradient += direction * slope;
+  return amplitude * shape;
 }
 
 vec3 eivorisWaterField(vec2 p, highp float t) {
-  highp float waveTime = t * 1.35;
+  highp float waveTime = t * 2.05;
   vec2 gradient = vec2(0.0);
   float height = 0.0;
 
-  height += eivorisWave(p, normalize(vec2(0.91, 0.41)), 8.4, 0.52, 0.086, 0.2, waveTime, gradient);
-  height += eivorisWave(p, normalize(vec2(-0.36, 0.93)), 5.9, 0.73, 0.058, 2.1, waveTime, gradient);
-  height += eivorisWave(p, normalize(vec2(0.57, -0.82)), 4.15, 0.96, 0.038, 4.3, waveTime, gradient);
-  height += eivorisWave(p, normalize(vec2(-0.96, -0.27)), 3.35, 1.18, 0.020, 1.4, waveTime, gradient);
+  height += eivorisWave(p, normalize(vec2(0.923, 0.385)), 11.7, 0.88, 0.118, 0.37, waveTime, gradient);
+  height += eivorisWave(p, normalize(vec2(-0.271, 0.963)), 7.35, 1.17, 0.078, 2.63, waveTime, gradient);
+  height += eivorisWave(p, normalize(vec2(0.641, -0.768)), 4.85, 1.53, 0.046, 4.91, waveTime, gradient);
+  height += eivorisWave(p, normalize(vec2(-0.887, -0.462)), 3.27, 1.91, 0.025, 1.82, waveTime, gradient);
+  height += eivorisWave(p, normalize(vec2(0.183, -0.983)), 2.18, 2.24, 0.012, 5.47, waveTime, gradient);
 
-  // Long swells break up repeated wave trains without texture sampling.
-  vec2 swellA = vec2(0.19, 0.11);
-  vec2 swellB = vec2(-0.13, 0.21);
-  float phaseA = dot(p, swellA) - 0.22 * waveTime;
-  float phaseB = dot(p, swellB) + 0.31 * waveTime;
-  height += 0.020 * sin(phaseA) + 0.012 * sin(phaseB);
-  gradient += 0.020 * cos(phaseA) * swellA + 0.012 * cos(phaseB) * swellB;
+  // Two broad swells prevent the short wave bands from reading as a regular grid.
+  vec2 swellA = normalize(vec2(0.37, 0.93)) * 0.105;
+  vec2 swellB = normalize(vec2(-0.91, 0.29)) * 0.073;
+  float phaseA = dot(p, swellA) - 0.34 * waveTime + 0.7;
+  float phaseB = dot(p, swellB) + 0.27 * waveTime + 2.1;
+  height += 0.026 * sin(phaseA) + 0.017 * sin(phaseB);
+  gradient += 0.026 * cos(phaseA) * swellA + 0.017 * cos(phaseB) * swellB;
 
-  // Smooth saturation bounds displacement and applies its derivative to the normal.
-  float inv = inversesqrt(1.0 + height * height * 10.0);
-  height *= inv;
-  gradient *= inv * inv * inv;
-  return vec3(height, gradient);
+  // Smooth compression limits extreme peaks while retaining deeper troughs.
+  float compressed = height / sqrt(1.0 + 2.2 * height * height);
+  float derivative = inversesqrt(1.0 + 2.2 * height * height);
+  derivative *= derivative * derivative;
+  gradient *= derivative;
+  return vec3(compressed, gradient);
 }
 
 float calculateFresnel(float cosTheta, float f0) {
@@ -62,7 +69,7 @@ vec4 nlWater(
   float fractCposY, float camDist, highp float t
 ) {
   vec2 worldXZ = gPos.xz;
-  float distanceFade = 1.0 - smoothstep(32.0, 68.0, camDist);
+  float distanceFade = 1.0 - smoothstep(40.0, 82.0, camDist);
 
   // Height and slope share one phase evaluation for each wave band.
   vec3 waterField = vec3(0.0);
@@ -104,12 +111,12 @@ vec4 nlWater(
 
   float sunAlignment = max(dot(skyReflectionDir, normalize(env.sunDir)), 0.0);
   // Broad, low-energy specular lobe: soft sun reflection, not a hard white dot.
-  float sunDisk = pow(sunAlignment, 24.0);
-  float sunHalo = pow(sunAlignment, 10.0);
+  float sunDisk = exp(-max(1.0 - sunAlignment, 0.0) * 8.5);
+  float sunHalo = exp(-max(1.0 - sunAlignment, 0.0) * 2.8);
   float daylight = (1.0 - env.rainFactor) * smoothstep(-0.20, 0.08, env.dayFactor);
   vec3 sunColor = mix(vec3(1.0, 0.48, 0.30), vec3(1.0, 0.90, 0.78),
                       smoothstep(-0.10, 0.65, env.dayFactor));
-  waterRefl += sunColor * (0.26 * sunDisk + 0.095 * sunHalo) * daylight;
+  waterRefl += sunColor * (0.17 * sunDisk + 0.055 * sunHalo) * daylight;
 
   float moonAlignment = max(dot(skyReflectionDir, normalize(env.moonDir)), 0.0);
   float moonGlint = pow(moonAlignment, 120.0) * smoothstep(0.05, 0.55, -env.dayFactor);
@@ -121,7 +128,7 @@ vec4 nlWater(
   if (!env.end) waterRefl *= 0.05 + lit.y * 1.14;
   waterRefl *= 1.0 - 0.68 * env.rainFactor;
 
-  float fresnel = calculateFresnel(abs(cosR), 0.065);
+  float fresnel = calculateFresnel(abs(cosR), 0.075);
   float opacity = 1.0 - abs(cosR);
   color.rgb *= 0.22 * NL_WATER_TINT * (1.0 - 0.78 * fresnel);
   color.a = mix(COLOR.a * NL_WATER_TRANSPARENCY, 1.0, opacity * opacity);
