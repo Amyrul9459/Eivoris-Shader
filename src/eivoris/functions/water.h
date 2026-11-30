@@ -30,9 +30,9 @@ vec3 eivorisWaterField(vec2 p, highp float t) {
   vec2 gradient = vec2(0.0);
   float height = 0.0;
 
-  height += eivorisWave(p, normalize(vec2(0.91, 0.41)), 8.4, 0.52, 0.078, 0.2, waveTime, gradient);
-  height += eivorisWave(p, normalize(vec2(-0.36, 0.93)), 5.9, 0.73, 0.052, 2.1, waveTime, gradient);
-  height += eivorisWave(p, normalize(vec2(0.57, -0.82)), 4.15, 0.96, 0.034, 4.3, waveTime, gradient);
+  height += eivorisWave(p, normalize(vec2(0.91, 0.41)), 8.4, 0.52, 0.086, 0.2, waveTime, gradient);
+  height += eivorisWave(p, normalize(vec2(-0.36, 0.93)), 5.9, 0.73, 0.058, 2.1, waveTime, gradient);
+  height += eivorisWave(p, normalize(vec2(0.57, -0.82)), 4.15, 0.96, 0.038, 4.3, waveTime, gradient);
   height += eivorisWave(p, normalize(vec2(-0.96, -0.27)), 3.35, 1.18, 0.020, 1.4, waveTime, gradient);
 
   // Long swells break up repeated wave trains without texture sampling.
@@ -62,7 +62,7 @@ vec4 nlWater(
   float fractCposY, float camDist, highp float t
 ) {
   vec2 worldXZ = gPos.xz;
-  float distanceFade = 1.0 - smoothstep(38.0, 72.0, camDist);
+  float distanceFade = 1.0 - smoothstep(32.0, 68.0, camDist);
 
   // Height and slope share one phase evaluation for each wave band.
   vec3 waterField = vec3(0.0);
@@ -104,12 +104,12 @@ vec4 nlWater(
 
   float sunAlignment = max(dot(skyReflectionDir, normalize(env.sunDir)), 0.0);
   // Broad, low-energy specular lobe: soft sun reflection, not a hard white dot.
-  float sunDisk = pow(sunAlignment, 30.0);
+  float sunDisk = pow(sunAlignment, 24.0);
   float sunHalo = pow(sunAlignment, 10.0);
   float daylight = (1.0 - env.rainFactor) * smoothstep(-0.20, 0.08, env.dayFactor);
   vec3 sunColor = mix(vec3(1.0, 0.48, 0.30), vec3(1.0, 0.90, 0.78),
                       smoothstep(-0.10, 0.65, env.dayFactor));
-  waterRefl += sunColor * (0.34 * sunDisk + 0.075 * sunHalo) * daylight;
+  waterRefl += sunColor * (0.26 * sunDisk + 0.095 * sunHalo) * daylight;
 
   float moonAlignment = max(dot(skyReflectionDir, normalize(env.moonDir)), 0.0);
   float moonGlint = pow(moonAlignment, 120.0) * smoothstep(0.05, 0.55, -env.dayFactor);
@@ -121,7 +121,7 @@ vec4 nlWater(
   if (!env.end) waterRefl *= 0.05 + lit.y * 1.14;
   waterRefl *= 1.0 - 0.68 * env.rainFactor;
 
-  float fresnel = calculateFresnel(cosR, 0.055);
+  float fresnel = calculateFresnel(abs(cosR), 0.065);
   float opacity = 1.0 - abs(cosR);
   color.rgb *= 0.22 * NL_WATER_TINT * (1.0 - 0.78 * fresnel);
   color.a = mix(COLOR.a * NL_WATER_TRANSPARENCY, 1.0, opacity * opacity);
