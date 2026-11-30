@@ -30,10 +30,20 @@ if anchor in source:
 elif replacement not in source:
     raise SystemExit("Could not locate RenderChunk fog insertion point; upstream source changed")
 
+# Feed absolute world coordinates into the caustic field. The old tiled
+# coordinates repeat every 16 blocks and produce obvious repeated patches.
+source = source.replace(
+    "nlUnderwaterLighting(light, pos.xyz, lit, uv1, tiledCpos, cPos, t, skycol.horizon);",
+    "nlUnderwaterLighting(light, pos.xyz, lit, uv1, tiledCpos, gPos, cPos, t, skycol.horizon);",
+    1
+)
+
 if "EIVORIS underwater depth fog" not in source:
     raise SystemExit("EIVORIS underwater fog patch was not applied")
+if "nlUnderwaterLighting(light, pos.xyz, lit, uv1, tiledCpos, gPos, cPos, t, skycol.horizon);" not in source:
+    raise SystemExit("Could not wire world-space caustic coordinates")
 if "sampler2D" in replacement or "uniform " in replacement:
     raise SystemExit("Unexpected sampler/uniform added to RenderChunk fog patch")
 
 path.write_text(source)
-print("Applied EIVORIS underwater depth fog to RenderChunk vertex shader.")
+print("Applied EIVORIS underwater depth fog and world-space caustics to RenderChunk.")
