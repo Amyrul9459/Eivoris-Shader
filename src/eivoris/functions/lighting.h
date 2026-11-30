@@ -125,12 +125,12 @@ vec3 nlLighting(
   return light;
 }
 
-void nlUnderwaterLighting(inout vec3 light, inout vec3 pos, vec2 lit, vec2 uv1, vec3 tiledCpos, vec3 cPos, highp float t, vec3 horizonCol) {
+void nlUnderwaterLighting(inout vec3 light, inout vec3 pos, vec2 lit, vec2 uv1, vec3 tiledCpos, vec3 gPos, vec3 cPos, highp float t, vec3 horizonCol) {
   if (uv1.y < 0.9) {
     // Two inexpensive, differently oriented animated caustic fields.
     // Their product creates broken light patches instead of uniform pulsing.
-    float causticA = disp(tiledCpos*vec3(1.0,1.35,0.9), NL_WATER_WAVE_SPEED*t*1.20);
-    float causticB = disp(tiledCpos.zyx*vec3(1.2,0.85,1.1), NL_WATER_WAVE_SPEED*t*0.87 + 2.4);
+    float causticA = disp(gPos*vec3(0.045,0.061,0.039), NL_WATER_WAVE_SPEED*t*1.20);
+    float causticB = disp(gPos.zyx*vec3(0.052,0.034,0.047), NL_WATER_WAVE_SPEED*t*0.87 + 2.4);
     float causticBands = sin((causticA + causticB)*22.0 + 0.35*sin(t*0.7));
     float caustics = pow(max(causticBands, 0.0), 7.0);
     float lightMask = 0.22 + lit.y*0.55 + lit.x*0.45;
