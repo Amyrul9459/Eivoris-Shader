@@ -35,7 +35,7 @@ vec2 eivorisWaterGradient(vec2 p, highp float t) {
   vec2 grad=0.40*cos(p0)*d0+0.29*cos(p1)*d1+0.19*cos(p2)*d2+0.12*cos(p3)*d3;
   float scale = field < 0.0
     ? 0.50*5.0*pow(max(-field,0.0001),4.0)
-    : 0.075*0.35*pow(max(field,0.0001),-0.65);
+    : min(0.075*0.35*pow(max(field,0.02),-0.65),0.32);
   return grad*scale;
 }
 
