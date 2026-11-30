@@ -65,8 +65,9 @@ jobs:
               bins = [n for n in names if n.endswith(".material.bin")]
               if not bins:
                   raise SystemExit("No compiled .material.bin files found")
-              if not any("/RenderChunk/" in n for n in bins):
-                  raise SystemExit("RenderChunk material binary missing")
+              renderchunk_bins = [n for n in bins if "renderchunk" in Path(n).name.lower()]
+              if not renderchunk_bins:
+                  raise SystemExit(f"RenderChunk material binary missing; found: {bins}")
               if "manifest.json" not in names:
                   raise SystemExit("manifest.json missing")
               manifest = json.loads(archive.read("manifest.json"))
