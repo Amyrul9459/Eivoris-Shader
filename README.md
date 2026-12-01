@@ -1,32 +1,35 @@
-# EIVORIS Shader
+# EIVORIS Shader — Cinematic Realism
 
-EIVORIS is built on NEWB X Legacy for Minecraft Bedrock RenderDragon and Android material-bin loading.
+**Version 0.3.0** is a source rewrite based on NEWB X Legacy for Minecraft Bedrock RenderDragon, Android ESSL and MaterialBinLoader2.
 
-## Version 0.2.5 — water and underwater pass
-
-- Asymmetric four-band world-space water displacement: troughs can descend to 0.5 block while crests are limited to 0.075 block.
-- Analytic wave gradients are used for reflection normals; this avoids repeated finite-difference height evaluations.
-- Underwater lighting uses world-space animated caustic bands rather than block-local tiled coordinates.
-- Underwater fog receives a blue-green tint and distance-dependent opacity; underwater screen-space distortion is increased but bounded.
-- The wave field uses four sine bands and analytic derivatives to reduce the cost of the previous multi-octave noise field.
-
-## Important geometry limitation
-
-RenderChunk can only displace vertices supplied by Minecraft; it cannot subdivide the water mesh. A 0.5-block trough therefore depends on the density and layout of the vanilla water surface mesh. The vertex shader cannot guarantee a smooth continuous ocean surface if the source mesh has too few vertices. The build must be imported and visually tested in Minecraft.
+## Changes
+- Filmic lighting profile with warmer highlights and cooler shadow tint.
+- Rebalanced dawn, daylight, rain and night palette.
+- Separate ambient profiles for Nether and End.
+- Updated fog, weather, emissive and atmosphere tuning.
+- Four-band world-space water displacement with analytic surface gradients.
+- Softer sun reflection, moon glint, Fresnel response and underwater caustics.
+- Underwater distortion and depth-tinted fog integration.
 
 ## Build and validation
+The GitHub Actions workflow checks out NEWB X Legacy, overlays EIVORIS source, compiles the Android pack and verifies that the resulting archive contains a manifest and compiled `.material.bin` files.
 
-GitHub Actions builds an Android mcpack using NEWB X Legacy and validates the presence of compiled material.bin files and a valid manifest. A successful build is not proof of in-game visual correctness. MTBinLoader2 is the intended Android loader.
+A successful build proves compilation and package structure only. It does **not** prove that waves look smooth on the in-game water mesh, that all effects render correctly, or that performance is acceptable. Those require testing in Minecraft through MTBinLoader2.
 
-## Project structure
+## Known rendering constraint
+RenderChunk can displace only vertices provided by Minecraft. It cannot add subdivisions to the vanilla water mesh. The apparent wave shape therefore depends on the source mesh density and may not form a continuous ocean surface on every view.
 
-- src/eivoris/config.h — EIVORIS rendering configuration.
-- src/eivoris/functions/water.h — water displacement and reflection.
-- scripts/apply_bsl_lighting.py — lighting and underwater integration patch.
-- .github/workflows/build-shader.yml — Android build pipeline.
+## Repository layout
+- `src/eivoris/config.h` — rendering configuration.
+- `src/eivoris/functions/water.h` — water displacement, normals and reflection.
+- `scripts/apply_bsl_lighting.py` — lighting and underwater integration.
+- `.github/workflows/build-shader.yml` — Android build and package validation.
+
+## Target
+- Minecraft Bedrock 1.26.60 target profile; minimum pack metadata remains compatible with 1.26.0.
+- Android ESSL.
+- RenderDragon + MTBinLoader2.
+- No dependency on Vibrant Visuals.
 
 ## Upstream and licensing
-
-NEWB X Legacy: https://github.com/devendrn/newb-x-mcbe
-
-The upstream source is MIT-licensed. Upstream attribution and notices remain in the pack.
+Foundation: [NEWB X Legacy](https://github.com/devendrn/newb-x-mcbe). Preserve `LICENSE` and `THIRD_PARTY_NOTICES.md`; upstream attribution remains in the pack.
